@@ -39,6 +39,7 @@ PawLink.register('mascotas', async function (root) {
   var todas;
   grid.textContent = 'Cargando mascotas…';
   try {
+    await PawLink.api.cargarSeguidos();
     todas = (await PawLink.api.get('/mascotas')).map(PawLink.api.vistaMascota);
   } catch (error) {
     console.error(error);

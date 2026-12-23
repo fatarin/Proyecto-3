@@ -18,6 +18,7 @@ PawLink.register('tratamientos', async function (root) {
   var todos;
   grid.textContent = 'Cargando tratamientos…';
   try {
+    await PawLink.api.cargarSeguidos();
     todos = (await PawLink.api.get('/tratamientos')).map(PawLink.api.vistaTratamiento);
   } catch (error) {
     console.error(error);

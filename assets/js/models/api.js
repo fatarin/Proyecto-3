@@ -58,5 +58,21 @@
     };
   }
 
-  PL.api = { get: get, vistaMascota: vistaMascota, vistaTratamiento: vistaTratamiento, textoEdad: textoEdad, porcentaje: porcentaje, espera: espera };
+  /* ¿Se está usando la web como «Usuario»? (sesión de prueba, core/boot.js) */
+  function esUsuario() { return document.documentElement.getAttribute('data-sess') === 'usuario'; }
+
+  /* Carga las mascotas que sigue el usuario de prueba para marcar los corazones.
+     Como visitante no se carga nada, salvo que se pida con `siempre`. Si falla, la página sigue funcionando. */
+  async function cargarSeguidos(siempre) {
+    if (!siempre && !esUsuario()) return;
+    try {
+      const seguidos = await get('/usuario/preferidos');
+      PL.db.fijarSeguidos(seguidos.map(m => m.id_mascota));
+    } catch (error) {
+      if (siempre) throw error;
+      console.error(error);
+    }
+  }
+
+  PL.api = { get: get, esUsuario: esUsuario, cargarSeguidos: cargarSeguidos, urlMascota: urlMascota, vistaMascota: vistaMascota, vistaTratamiento: vistaTratamiento, textoEdad: textoEdad, porcentaje: porcentaje, espera: espera };
 })(window);

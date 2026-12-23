@@ -51,6 +51,7 @@ PawLink.register('dashboard', async function (root) {
   /* Carga inicial */
   list.textContent = 'Cargando mascotas…';
   try {
+    await PawLink.api.cargarSeguidos();
     const mascotas = await getData();
     list.replaceChildren(...mascotas.map(card));
     if (search) search.dispatchEvent(new Event('input'));   // aplica el buscador a las tarjetas nuevas

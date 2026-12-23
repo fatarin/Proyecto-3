@@ -28,6 +28,12 @@ app.use('/api/regalos', regalosRoutes);
 const estadisticasRoutes = require('./src/routes/estadisticas.routes');
 app.use('/api/estadisticas', estadisticasRoutes);
 
+//rutas privadas: datos del usuario y la protectora de prueba (src/config/demo.js)
+const usuarioRoutes = require('./src/routes/usuario.routes');
+app.use('/api/usuario', usuarioRoutes);
+const protectoraRoutes = require('./src/routes/protectora.routes');
+app.use('/api/protectora', protectoraRoutes);
+
 app.get('/', (req, res) => {
   res.json({ mensaje: 'API de PawLink en funcionamiento' });
 });

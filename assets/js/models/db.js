@@ -102,11 +102,13 @@
     return Object.keys(s);
   }
   /* Seguimiento (corazón). Los cambios hechos en el prototipo se guardan en localStorage encima de los datos. */
+  var SEGUIDOS = {};   // mascotas que sigue el usuario según la API (PawLink.api.cargarSeguidos)
+  function fijarSeguidos(ids) { SEGUIDOS = {}; ids.forEach(function (id) { SEGUIDOS[id] = 1; }); }
   function sigue(idMascota, idUsuario) {
     idUsuario = idUsuario || usuarioActual().id_usuario;
     var ov = {}; try { ov = JSON.parse(store('pawlink.seguidos') || '{}'); } catch (e) {}
     var k = idUsuario + '|' + idMascota; if (k in ov) return !!ov[k];
-    return t('seguimiento_mascota').some(function (s) { return s.id_usuario === idUsuario && s.id_mascota === idMascota; });
+    return !!SEGUIDOS[idMascota] || t('seguimiento_mascota').some(function (s) { return s.id_usuario === idUsuario && s.id_mascota === idMascota; });
   }
   function setSigue(idMascota, v) {
     var ov = {}; try { ov = JSON.parse(store('pawlink.seguidos') || '{}'); } catch (e) {}
@@ -139,5 +141,5 @@
     recaudado: recaudado, edadAnios: edadAnios, edadTxt: edadTxt, especieTxt: especieTxt, muchoTiempo: muchoTiempo,
     tratamientoAbierto: tratamientoAbierto, pawmateVigente: pawmateVigente, imagenPrincipal: imagenPrincipal, urgente: urgente,
     cancelarApadrinamiento: cancelarApadrinamiento, leerNotificaciones: leerNotificaciones, reiniciarDemo: reiniciarDemo,
-    vista: vista, colaboradores: colaboradores, sigue: sigue, setSigue: setSigue, norm: textoBusqueda };
+    vista: vista, colaboradores: colaboradores, sigue: sigue, setSigue: setSigue, fijarSeguidos: fijarSeguidos, norm: textoBusqueda };
 })(window, document);

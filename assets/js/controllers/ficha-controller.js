@@ -1,6 +1,7 @@
 /* PawLink · CONTROLADOR de la ficha de mascota (views/public/mascota.html?id=…).  data-module="ficha" en <main>.
    Datos: GET /api/mascotas/:id (assets/js/models/api.js). Sin ?id= muestra la primera mascota publicada.
-   La API solo devuelve mascotas publicadas y novedades públicas. */
+   La API solo devuelve mascotas publicadas y novedades públicas. En la sesión de usuario se añaden sus notificaciones
+   y las novedades para colaboradores (GET /api/usuario/…). */
 PawLink.register('ficha', async function (root) {
   const db = PawLink.db, api = PawLink.api, e = db.esc, tag = PawLink.cards.tag;
   const carga = api.espera(root, 'Cargando la ficha…');
@@ -8,13 +9,28 @@ PawLink.register('ficha', async function (root) {
   try {
     const id = db.param('id') || (await api.get('/mascotas'))[0].id_mascota;
     const mascota = await api.get('/mascotas/' + encodeURIComponent(id));
+    const avisos = await datosUsuario(mascota);
     pintarFicha(mascota);
     pintarPanel(mascota);
-    pintarHistoria(mascota);
+    pintarHistoria(mascota, avisos);
     carga.listo();
   } catch (error) {
     console.error(error);
     carga.error(error.status === 404 ? 'No hemos encontrado esta mascota.' : 'No se ha podido cargar la ficha. Inténtalo de nuevo más tarde.');
+  }
+
+  /* Sesión de usuario: completa las novedades y devuelve sus notificaciones sobre esta mascota */
+  async function datosUsuario(m) {
+    if (!api.esUsuario()) return [];
+    try {
+      const [novedades, notificaciones] = await Promise.all([api.get('/usuario/novedades'), api.get('/usuario/notificaciones'), api.cargarSeguidos()]);
+      const suyas = novedades.filter(n => n.id_mascota === m.id_mascota);
+      if (suyas.length) m.actualizaciones = suyas;
+      return notificaciones.filter(n => n.id_mascota === m.id_mascota && !n.id_actualizacion);
+    } catch (error) {
+      console.error(error);          // la ficha pública se muestra igualmente
+      return [];
+    }
   }
 
   /* ── Columna izquierda ── */
@@ -48,7 +64,7 @@ PawLink.register('ficha', async function (root) {
       '<div class="card flex-1-1-150 p-14"><figure class="ph h-90 r-md mb-10"><img class="ill" src="' + e(db.img(p.imagen_url)) + '" alt="' + e(p.nombre) + '"></figure><h3 class="m-0 fw-800 card-title">' + e(p.nombre) + '</h3><p class="m-0 fs-14">' + db.eur(p.precio) + '</p></div>').join('') + '</div>' : '';
 
     const novedades = '<h2>Novedades de ' + e(m.nombre) + '</h2>' + (m.actualizaciones.slice(0, 2).map(u =>
-      '<div class="card p-20 d-flex gap-16 mb-12"><figure class="ph w-96 h-96 r-md flex-none"><img class="pic" src="' + e(foto) + '" alt="Foto de ' + e(m.nombre) + '"></figure><div><p class="m-0 fs-14 c-muted">' + db.fecha(u.fecha_publicacion) + ' · ' + e(m.protectora) + '</p><p class="m-0 fw-800">' + e(u.titulo) + '</p>' + e(u.contenido) + '</div></div>').join('') || '<p class="c-muted">Aún no hay novedades publicadas.</p>');
+      '<div class="card p-20 d-flex gap-16 mb-12"><figure class="ph w-96 h-96 r-md flex-none"><img class="pic" src="' + e(foto) + '" alt="Foto de ' + e(m.nombre) + '"></figure><div><p class="m-0 fs-14 c-muted">' + db.fecha(u.fecha_publicacion) + ' · ' + e(m.protectora) + (u.visibilidad === 'COLABORADORES' ? ' · solo colaboradores' : '') + '</p><p class="m-0 fw-800">' + e(u.titulo) + '</p>' + e(u.contenido) + '</div></div>').join('') || '<p class="c-muted">Aún no hay novedades publicadas.</p>');
 
     const izq = root.querySelector('.flex-1-1-600');
     izq.innerHTML = '<figure class="ph h-440 r-28"><img class="pic" src="' + e(foto) + '" alt="Foto de ' + e(m.nombre) + '"></figure>' +
@@ -79,11 +95,15 @@ PawLink.register('ficha', async function (root) {
     panel.querySelectorAll('.opt').forEach(b => { b.disabled = true; });
   }
 
-  /* ── Mi Historia: novedades públicas de la mascota ── */
-  function pintarHistoria(m) {
+  /* ── Mi Historia: novedades de la mascota y notificaciones del usuario sobre ella ── */
+  function pintarHistoria(m, avisos) {
     const hist = root.querySelector('.mt-56'), lista = hist.querySelector('ul.tl'), chips = hist.querySelectorAll('.chip');
-    hist.querySelector('.m-0-0-20').textContent = 'Todas las novedades relacionadas con ' + m.nombre + '.';
-    lista.innerHTML = m.actualizaciones.map(u => '<li data-k="novedad"><div class="card p-16-20"><div class="d-flex gap-12 ai-center fwrap-wrap mb-6">' + tag('violet', 'Novedad') + '<span class="fs-14 c-muted">' + db.fecha(u.fecha_publicacion) + '</span></div><b>' + e(u.titulo) + '</b> · ' + e(u.contenido) + '</div></li>').join('') ||
+    hist.querySelector('.m-0-0-20').textContent = 'Todas las novedades' + (api.esUsuario() ? ' y notificaciones' : '') + ' relacionadas con ' + m.nombre + '.';
+    const GRUPO = { mate: ['notif', 'success', 'PawMate'], care: ['trat', 'accent', 'PawCare'], gift: ['regalo', 'secondary', 'PawGift'] };
+    const items = m.actualizaciones.map(u => ({ k: 'novedad', fecha: u.fecha_publicacion, tag: tag('violet', 'Novedad'), texto: '<b>' + e(u.titulo) + '</b> · ' + e(u.contenido) }))
+      .concat(avisos.map(n => { const g = GRUPO[PawLink.cards.grupoNotif(n)] || ['notif', 'secondary', 'Notificación']; return { k: g[0], fecha: n.fecha_creacion, tag: tag(g[1], g[2]), texto: e(n.mensaje) }; }))
+      .sort((a, b) => a.fecha < b.fecha ? 1 : -1);
+    lista.innerHTML = items.map(i => '<li data-k="' + i.k + '"><div class="card p-16-20"><div class="d-flex gap-12 ai-center fwrap-wrap mb-6">' + i.tag + '<span class="fs-14 c-muted">' + db.fecha(i.fecha) + '</span></div>' + i.texto + '</div></li>').join('') ||
       '<li><div class="card p-16-20 c-muted">Todavía no hay movimientos que mostrar.</div></li>';
     const MAPA = { 'Todo': '', 'Novedades': 'novedad', 'Notificaciones': 'notif', 'Tratamientos': 'trat', 'Regalos': 'regalo' };
     if (PawLink.FILTROS_ACTIVOS) hist.querySelector('[role=group]').addEventListener('click', ev => {

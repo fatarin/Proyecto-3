@@ -62,6 +62,7 @@
   PawLink.register('ficha-protectora', async function (root) {
     var carga = api.espera(root, 'Cargando la ficha…'), p;
     try {
+      await api.cargarSeguidos();
       p = await api.get('/protectoras/' + encodeURIComponent(db.param('id') || 1));   // sin ?id= muestra la primera
     } catch (error) {
       console.error(error);

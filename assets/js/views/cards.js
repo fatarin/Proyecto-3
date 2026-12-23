@@ -40,7 +40,7 @@
       '<div class="p-16"><h2 class="m-0 fw-800 card-title">' + e(p.nombre) + '</h2><p class="m-0 fs-14 c-muted mb-6">' + e(CATTXT[p.categoria]) + ' · ' + db.eur(p.precio) + '</p><p class="m-0-0-12 fs-14 c-muted">' + e(p.descripcion) + '</p>' +
       (ag ? '<span class="tag tag--secondary"><span class="tag__dot"></span>Agotado</span>' : '<a href="' + db.root + 'views/dialogs/regalo.html" class="btn w-100p bx-border-box">Regalar</a>') + '</div></div>';
   }
-  /* Notificación (Mis Notificaciones) */
+  /* Notificación (Mis Notificaciones). `n` = fila de GET /api/usuario/notificaciones */
   var GRUPO = { CUOTA_COBRADA: 'mate', CUOTA_FALLIDA: 'mate', CUOTA_POR_COBRAR: 'mate', PAWMATE_FINALIZADO: 'mate', MASCOTA_ADOPTADA: 'mate', RECOMENDACION_MASCOTA: 'mate',
     TRATAMIENTO_COMPLETADO: 'care', PAGO_CONFIRMADO: 'care', PAWGIFT_CONFIRMADO: 'gift', PAWGIFT_ENVIADO: 'gift', PAWGIFT_RECIBIDO: 'gift' };
   function grupoNotif(n) {
@@ -49,18 +49,12 @@
     if (n.tipo === 'NUEVA_ACTUALIZACION') return 'novedad';
     return /regalo/.test(s) ? 'gift' : /cuota|apadrin/.test(s) ? 'mate' : 'care';
   }
-  function mascotaDe(n) {
-    if (n.id_actualizacion) { var u = db.byId('actualizacion', n.id_actualizacion); return u && db.byId('mascota', u.id_mascota); }
-    var txt = n.mensaje + ' ' + n.titulo, ms = db.t('mascota'), i;
-    for (i = 0; i < ms.length; i++) if (new RegExp('\\b' + ms[i].nombre + '\\b').test(txt)) return ms[i];
-    return null;
-  }
   function notif(n, first) {
-    var g = grupoNotif(n), m = mascotaDe(n), cls = { mate: 'success', care: 'accent', gift: 'violet', novedad: 'violet' }[g], lbl = { mate: 'PawMate', care: 'PawCare', gift: 'PawGift', novedad: 'Novedad' }[g];
-    var foto = m ? db.imagenPrincipal(m) : db.img(null);
-    return '<div class="d-flex gap-16 ai-center fwrap-wrap p-14-0' + (first ? '' : ' bdt-1-solid-line') + '" data-g="' + g + '" data-unread="' + (n.leida ? 0 : 1) + '"><figure class="ph w-56 h-56 r-md flex-none"><img class="pic" src="' + e(foto) + '" alt="' + (m ? 'Foto de ' + e(m.nombre) : '') + '"></figure>' +
-      '<div class="flex-1-1-260"><div class="d-flex gap-10 ai-center fwrap-wrap mb-4">' + tag(cls, lbl) + '<span class="fs-14 c-muted">' + db.fecha(n.fecha_creacion) + (m ? ' · ' + e(m.nombre) : '') + '</span></div>' +
-      '<p class="m-0 fw-800">' + e(n.titulo) + '</p><p class="m-4-0-0 fs-14">' + e(n.mensaje) + (m ? ' <a href="' + db.root + 'views/public/mascota.html?id=' + e(m.id_mascota) + '" class="c-primary fw-800 td-underline">Ver su ficha</a>' : '') + '</p></div>' +
+    var g = grupoNotif(n), m = n.mascota, cls = { mate: 'success', care: 'accent', gift: 'violet', novedad: 'violet' }[g], lbl = { mate: 'PawMate', care: 'PawCare', gift: 'PawGift', novedad: 'Novedad' }[g];
+    var foto = db.img(n.foto);
+    return '<div class="d-flex gap-16 ai-center fwrap-wrap p-14-0' + (first ? '' : ' bdt-1-solid-line') + '" data-g="' + g + '" data-unread="' + (n.leida ? 0 : 1) + '"><figure class="ph w-56 h-56 r-md flex-none"><img class="pic" src="' + e(foto) + '" alt="' + (m ? 'Foto de ' + e(m) : '') + '"></figure>' +
+      '<div class="flex-1-1-260"><div class="d-flex gap-10 ai-center fwrap-wrap mb-4">' + tag(cls, lbl) + '<span class="fs-14 c-muted">' + db.fecha(n.fecha_creacion) + (m ? ' · ' + e(m) : '') + '</span></div>' +
+      '<p class="m-0 fw-800">' + e(n.titulo) + '</p><p class="m-4-0-0 fs-14">' + e(n.mensaje) + (n.mascota_publicada ? ' <a href="' + db.root + 'views/public/mascota.html?id=' + e(n.id_mascota) + '" class="c-primary fw-800 td-underline">Ver su ficha</a>' : '') + '</p></div>' +
       (n.leida ? '' : '<span role="img" aria-label="Sin leer" class="w-12 h-12 r-round bg-secondary flex-none"></span>') + '</div>';
   }
   /* Tipo de protectora en texto */
@@ -74,5 +68,5 @@
       '<p class="m-0-0-14 fs-14 c-muted">' + e(p.descripcion) + '</p>' +
       '<div class="d-flex jc-space-between ai-center gap-8 fwrap-wrap"><span class="fs-14 fw-800">' + v.n + (v.n === 1 ? ' mascota' : ' mascotas') + '</span><a href="' + db.root + 'views/public/ficha-protectora.html?id=' + e(p.id_protectora) + '" class="btn">Ver ficha</a></div></div></article>';
   }
-  PL.cards = { protectora: protectora, TIPOTXT: TIPOTXT, tag: tag, heart: heart, mascota: mascota, tratamiento: tratamiento, regalo: regalo, notif: notif, grupoNotif: grupoNotif, mascotaDe: mascotaDe, CATTXT: CATTXT };
+  PL.cards = { protectora: protectora, TIPOTXT: TIPOTXT, tag: tag, heart: heart, mascota: mascota, tratamiento: tratamiento, regalo: regalo, notif: notif, grupoNotif: grupoNotif, CATTXT: CATTXT };
 })(window);
