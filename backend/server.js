@@ -1,8 +1,12 @@
 
 const express = require('express');
+const cors = require('cors');
 
 const app = express();
 const PORT = process.env.PORT || 3000;  //process.env lee variables entorno, incluidas las definidas en .env
+
+// Webs autorizadas a llamar a la API
+app.use(cors({ origin: process.env.CORS_ORIGIN.split(',') }));
 
 //ruta mascotas
 const mascotasRoutes = require('./src/routes/mascotas.routes');
