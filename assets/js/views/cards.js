@@ -33,7 +33,7 @@
       '<p class="fs-14 m-6-0-14">' + db.eur(v.recaudado) + ' de ' + db.eur(v.objetivo) + ' · faltan ' + db.eur(v.objetivo - v.recaudado) + '</p>' +
       '<div class="d-flex gap-16 ai-center fwrap-wrap"><a href="' + v.url + '" class="btn pos-relative z-2">Ser PawCare</a><a href="' + db.root + 'views/dialogs/ver-presupuesto.html" class="c-primary fw-800 td-underline pos-relative z-2">Ver presupuesto</a></div></div></article>';
   }
-  var CATTXT = { ALIMENTACION: 'Alimentación', JUGUETES: 'Juguetes', DESCANSO: 'Descanso', CUIDADOS: 'Cuidados', OTROS: 'Otros' };
+  var CATTXT = { ALIMENTACION: 'Alimentación', JUGUETES: 'Juguetes', DESCANSO: 'Descanso', CUIDADOS: 'Cuidados', HIGIENE: 'Higiene', SALUD: 'Salud', ACCESORIOS: 'Accesorios', OTROS: 'Otros' };
   function regalo(p) {
     var ag = !(p.stock == null || p.stock > 0);
     return '<div class="card hov hov--static" data-cat="' + e(p.categoria) + '" data-n="' + e(p.nombre) + '"><figure class="ph h-150"><img class="ill" src="' + e(db.img(p.imagen_url)) + '" alt="' + e(p.nombre) + '"></figure>' +

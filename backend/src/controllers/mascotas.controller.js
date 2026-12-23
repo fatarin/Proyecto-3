@@ -52,13 +52,13 @@ async function obtenerMascota(req, res) {
   }
 
   try {
-    // Las mascotas en borrador o en revisión no son públicas
+    // Una mascota solo es pública si está publicada y su protectora, activa
     const [mascotas] = await pool.query(`
       SELECT m.id_mascota, m.nombre, m.especie, m.raza, m.sexo, m.fecha_nacimiento,
              COALESCE(m.edad_aproximada,
                       TIMESTAMPDIFF(MONTH, m.fecha_nacimiento, CURDATE())) DIV 12 AS edad_anios,
              m.descripcion, m.historia, m.motivo_necesidad, m.estado,
-             m.fecha_entrada, m.fecha_publicacion, m.fecha_adopcion,
+             m.fecha_entrada, m.fecha_publicacion,
              m.fecha_creacion, m.fecha_actualizacion,
              p.id_protectora, p.nombre AS protectora,
              IF(p.ubicacion_publica IS NULL, NULL, p.municipio) AS ciudad,
@@ -68,7 +68,7 @@ async function obtenerMascota(req, res) {
       FROM mascota m
       INNER JOIN protectora p ON p.id_protectora = m.id_protectora
       WHERE m.id_mascota = ?
-        AND m.estado NOT IN ('BORRADOR', 'PENDIENTE_REVISION')
+        AND m.estado = 'PUBLICADA'
         AND p.estado = 'ACTIVO'
     `, [id]);
 

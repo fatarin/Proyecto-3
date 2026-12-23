@@ -1,6 +1,7 @@
 /* PawLink · CONTROLADOR del listado PawCare (views/public/tratamientos.html).  data-module="tratamientos" en <main>.
+   Datos: GET /api/tratamientos (assets/js/models/api.js), con los urgentes primero.
    Muestra los tratamientos que aún piden ayuda (estado ACTIVO o EN_CURSO con importe pendiente) y filtra por chip. */
-PawLink.register('tratamientos', function (root) {
+PawLink.register('tratamientos', async function (root) {
   var db = PawLink.db, C = PawLink.cards;
   var grid = root.querySelector('.g'), bar = root.querySelector('[role=group][aria-label=Filtros]'), search = root.querySelector('#pks');
   if (!grid || !bar) return;
@@ -14,8 +15,15 @@ PawLink.register('tratamientos', function (root) {
     cuidados:   function (v) { return v.tratamiento.categoria === 'CUIDADOS'; }
   };
   var CHIP = { 'Todos': 'todos', 'Urgentes': 'urgentes', 'Casi completados': 'casi', 'Cirugía': 'cirugia', 'Cuidados': 'cuidados' };
-  var todos = db.where('mascota', { estado: 'PUBLICADA' }).map(db.vista).filter(function (v) { return v.tratamiento; });
-  todos.sort(function (a, b) { return (b.urgente - a.urgente) || (b.pct - a.pct); });
+  var todos;
+  grid.textContent = 'Cargando tratamientos…';
+  try {
+    todos = (await PawLink.api.get('/tratamientos')).map(PawLink.api.vistaTratamiento);
+  } catch (error) {
+    console.error(error);
+    grid.textContent = 'No se han podido cargar los tratamientos. Inténtalo de nuevo más tarde.';
+    return;
+  }
   var actual = 'todos';
   function render() {
     var r = todos.filter(FILTROS[actual]);
