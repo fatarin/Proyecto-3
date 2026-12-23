@@ -12,6 +12,22 @@ app.use(cors({ origin: process.env.CORS_ORIGIN.split(',') }));
 const mascotasRoutes = require('./src/routes/mascotas.routes');
 app.use('/api/mascotas', mascotasRoutes);
 
+//ruta tratamientos
+const tratamientosRoutes = require('./src/routes/tratamientos.routes');
+app.use('/api/tratamientos', tratamientosRoutes);
+
+//ruta protectoras
+const protectorasRoutes = require('./src/routes/protectoras.routes');
+app.use('/api/protectoras', protectorasRoutes);
+
+//ruta regalos
+const regalosRoutes = require('./src/routes/regalos.routes');
+app.use('/api/regalos', regalosRoutes);
+
+//ruta estadisticas
+const estadisticasRoutes = require('./src/routes/estadisticas.routes');
+app.use('/api/estadisticas', estadisticasRoutes);
+
 app.get('/', (req, res) => {
   res.json({ mensaje: 'API de PawLink en funcionamiento' });
 });
