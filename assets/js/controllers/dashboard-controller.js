@@ -1,48 +1,61 @@
-/* PawLink · CONTROLADOR del Dashboard (index.html).  Módulo en <section id="dashboard" data-module="dashboard">.
-   Piezas de index.html:
-     #dash-cards           contenedor donde se inyectan las tarjetas
-     #tpl-card-pawfriend   <template> con la tarjeta modelo (cada elemento variable lleva data-field="…")
-     #dash-q               buscador (módulo list-filter: filtra en vivo las tarjetas de #dash-cards)
-   Datos: modelo PawLink.db (assets/js/models/db.js) sobre assets/js/data/mockdata.js.
-   Qué se muestra: mascotas PUBLICADAS con un tratamiento que aún necesita ayuda (ACTIVO o EN_CURSO), las urgentes primero. */
-PawLink.register('dashboard', function (root) {
-  var db = PawLink.db;
-  var list = root.querySelector('#dash-cards'),
-      tpl = document.getElementById('tpl-card-pawfriend'),
-      search = root.querySelector('#dash-q');
+/* PawLink · CONTROLADOR del Dashboard (index.html).  Módulo en <div id="dashboard" data-module="dashboard">.
+   Datos: GET /api/mascotas (assets/js/models/api.js).
+   Muestra hasta 6 mascotas con un tratamiento que aún necesita ayuda, las urgentes primero. */
+PawLink.register('dashboard', async function (root) {
+  const db = PawLink.db;
+  const list = root.querySelector('#dash-cards');
+  const tpl = document.getElementById('tpl-card-pawfriend');
+  const search = root.querySelector('#dash-q');
 
-  /* Origen de datos: una «vista plana» por mascota (ver PawLink.db.vista) con tratamiento abierto */
-  function getData() {
-    return db.where('mascota', { estado: 'PUBLICADA' }).map(db.vista).filter(function (v) { return v.tratamiento; })
-      .sort(function (a, b) { return (b.urgente - a.urgente) || (b.pct - a.pct); }).slice(0, 6);
+  function porcentaje(m) {
+    return Math.min(100, Math.round(m.recaudado / m.importe_objetivo * 100));
   }
+
+  /* Pide las mascotas a la API y elige las que se muestran en la portada */
+  async function getData() {
+    const mascotas = await PawLink.api.get('/mascotas');
+    return mascotas
+      .filter(m => m.id_tratamiento)
+      .sort((a, b) => (b.urgente - a.urgente) || (porcentaje(b) - porcentaje(a)))
+      .slice(0, 6);
+  }
+
   /* Crea una tarjeta clonando el <template> y rellenando los [data-field] */
-  function card(v) {
-    var el = tpl.content.firstElementChild.cloneNode(true);
-    function set(f, fn) { var n = el.querySelector('[data-field=' + f + ']'); if (n) fn(n); }
-    el.setAttribute('data-id', v.id);
-    el.querySelector('.hrt').title = 'Seguir a ' + v.nombre;
-    set('seguir', function (n) { n.setAttribute('aria-label', 'Seguir a ' + v.nombre); n.checked = db.sigue(v.id); n.addEventListener('change', function () { db.setSigue(v.id, n.checked); }); });
-    set('foto', function (n) { n.src = v.foto; n.alt = 'Foto de ' + v.nombre; });
-    set('nombre', function (n) { n.textContent = v.nombre; });
-    set('tratamiento', function (n) { n.textContent = v.tratamiento.titulo; });
-    set('protectora', function (n) { n.textContent = v.protectora.nombre; });
-    set('ciudad', function (n) { n.textContent = v.ciudad || 'Ubicación reservada'; });
-    set('progreso', function (n) { n.setAttribute('aria-valuenow', v.pct); });
-    set('barra', function (n) { n.style.width = v.pct + '%'; });
-    set('recaudado', function (n) { n.textContent = db.eur(v.recaudado).replace(' €', ''); });
-    set('objetivo', function (n) { n.textContent = db.eur(v.objetivo).replace(' €', ''); });
-    set('enlace', function (n) { n.href = v.url; });
+  function card(m) {
+    const el = tpl.content.firstElementChild.cloneNode(true);
+    const campo = nombre => el.querySelector('[data-field=' + nombre + ']');
+    const pct = porcentaje(m);
+
+    el.setAttribute('data-id', m.id_mascota);
+    el.querySelector('.hrt').title = 'Seguir a ' + m.nombre;
+
+    const seguir = campo('seguir');
+    seguir.setAttribute('aria-label', 'Seguir a ' + m.nombre);
+    seguir.checked = db.sigue(m.id_mascota);
+    seguir.addEventListener('change', () => db.setSigue(m.id_mascota, seguir.checked));
+
+    campo('foto').src = db.img(m.foto);
+    campo('foto').alt = 'Foto de ' + m.nombre;
+    campo('nombre').textContent = m.nombre;
+    campo('tratamiento').textContent = m.tratamiento;
+    campo('protectora').textContent = m.protectora;
+    campo('ciudad').textContent = m.ciudad || 'Ubicación reservada';
+    campo('progreso').setAttribute('aria-valuenow', pct);
+    campo('barra').style.width = pct + '%';
+    campo('recaudado').textContent = db.eur(m.recaudado).replace(' €', '');
+    campo('objetivo').textContent = db.eur(m.importe_objetivo).replace(' €', '');
+    campo('enlace').href = 'views/public/mascota.html?id=' + m.id_mascota;
     return el;
   }
-  function render(items) {
-    list.innerHTML = '';
-    items.forEach(function (v) { list.appendChild(card(v)); });
-    refilter();
-  }
-  /* Reaplica el filtro del buscador a las tarjetas actuales */
-  function refilter() { if (search) search.dispatchEvent(new Event('input')); }
 
-  PawLink.dashboard = { render: render, refilter: refilter, data: getData, list: list, template: tpl };
-  render(getData());
+  /* Carga inicial */
+  list.textContent = 'Cargando mascotas…';
+  try {
+    const mascotas = await getData();
+    list.replaceChildren(...mascotas.map(card));
+    if (search) search.dispatchEvent(new Event('input'));   // aplica el buscador a las tarjetas nuevas
+  } catch (error) {
+    console.error(error);
+    list.textContent = 'No se han podido cargar las mascotas. Inténtalo de nuevo más tarde.';
+  }
 });

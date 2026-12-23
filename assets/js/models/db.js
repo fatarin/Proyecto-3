@@ -55,7 +55,7 @@
   /* ── Usuario y protectora «activos» en el prototipo ──
      La sesión de prueba solo guarda el rol; aquí se elige qué persona es. Por defecto el usuario y la protectora demo.
      Para probar con otro: PawLink.db.setUsuario('<id_usuario>')  /  PawLink.db.setProtectora('<id_protectora>') */
-  function usuarioActual() { return byId('usuario', store('pawlink.usuario')) || byId('usuario', META.usuario_demo) || t('usuario')[0]; }
+  function usuarioActual() { return byId('usuario', store('pawlink.usuario')) || byId('usuario', META.usuario_demo) || t('usuario')[0] || { id_usuario: 'demo' }; }
   function protectoraActual() { return byId('protectora', store('pawlink.protectora')) || byId('protectora', META.protectora_demo) || t('protectora')[0]; }
 
   /* ── Valores derivados (nunca almacenados) ── */
